@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'bit22it29@bit.ac.in'
+      );
+    }
+
+    function hasValidParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerUid == userId;
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 24 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSynthesisBrief(data, userId, briefId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'query', 'summaryMarkdown', 'epistemicVerdict', 'citations', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'title', 'query', 'summaryMarkdown', 'epistemicVerdict', 'contextLabel', 'citations', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == briefId && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 240 &&
+        data.query is string && data.query.size() >= 1 && data.query.size() <= 1000 &&
+        data.summaryMarkdown is string && data.summaryMarkdown.size() >= 1 && data.summaryMarkdown.size() <= 40000 &&
+        data.epistemicVerdict is string && data.epistemicVerdict.size() >= 1 && data.epistemicVerdict.size() <= 120 &&
+        (!('contextLabel' in data) || (data.contextLabel is string && data.contextLabel.size() <= 300)) &&
+        data.citations is list && data.citations.size() <= 30 &&
+        (data.citations.size() == 0 || data.citations[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaperDraft(data, userId, paperId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'authors', 'abstract', 'latexBody', 'bibtexEntries', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'title', 'authors', 'abstract', 'latexBody', 'bibtexEntries', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == paperId && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 280 &&
+        data.authors is string && data.authors.size() <= 400 &&
+        data.abstract is string && data.abstract.size() <= 4000 &&
+        data.latexBody is string && data.latexBody.size() <= 60000 &&
+        data.bibtexEntries is list && data.bibtexEntries.size() <= 40 &&
+        (data.bibtexEntries.size() == 0 || data.bibtexEntries[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOralExamSession(data, userId, examId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'topic', 'question', 'studentAnswer', 'overallScore', 'mastered', 'misconceptionCategory', 'rubric', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'topic', 'question', 'studentAnswer', 'overallScore', 'mastered', 'misconceptionCategory', 'rubric', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == examId && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() <= 128 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 240 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 1200 &&
+        data.studentAnswer is string && data.studentAnswer.size() >= 1 && data.studentAnswer.size() <= 6000 &&
+        data.overallScore is number && data.overallScore >= 0 && data.overallScore <= 1 &&
+        data.mastered is bool &&
+        data.misconceptionCategory is string && data.misconceptionCategory.size() <= 120 &&
+        data.rubric is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLabPreset(data, userId, presetId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'domain', 'code', 'params', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerUid', 'title', 'domain', 'code', 'params', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == presetId && data.id.size() <= 128 &&
+        data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.domain in ['python', 'physics', 'chemistry', 'biology', 'calculus'] &&
+        data.code is string && data.code.size() <= 30000 &&
+        data.params is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Read-only startup ping
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Server-managed Admin Records
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, write: if false;
+    }
+
+    // User Profiles & Owned Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() && resource.data.ownerUid is string;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if (isVerifiedOwner(userId) || isAdmin()) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredLanguage', 'updatedAt']));
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /briefs/{briefId} {
+        allow get: if isValidId(userId) && isValidId(briefId) && (isOwner(userId) || isAdmin());
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerUid == userId;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(briefId) &&
+          isValidSynthesisBrief(incoming(), userId, briefId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId);
+        allow update: if (isVerifiedOwner(userId) || isAdmin()) &&
+          isValidId(userId) &&
+          isValidId(briefId) &&
+          isValidSynthesisBrief(incoming(), userId, briefId) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId) &&
+          (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'query', 'summaryMarkdown', 'epistemicVerdict', 'contextLabel', 'citations', 'updatedAt']));
+        allow delete: if (isVerifiedOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(briefId);
+      }
+
+      match /papers/{paperId} {
+        allow get: if isValidId(userId) && isValidId(paperId) && (isOwner(userId) || isAdmin());
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerUid == userId;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(paperId) &&
+          isValidPaperDraft(incoming(), userId, paperId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId);
+        allow update: if (isVerifiedOwner(userId) || isAdmin()) &&
+          isValidId(userId) &&
+          isValidId(paperId) &&
+          isValidPaperDraft(incoming(), userId, paperId) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId) &&
+          (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'authors', 'abstract', 'latexBody', 'bibtexEntries', 'updatedAt']));
+        allow delete: if (isVerifiedOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(paperId);
+      }
+
+      match /oralExams/{examId} {
+        allow get: if isValidId(userId) && isValidId(examId) && (isOwner(userId) || isAdmin());
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerUid == userId;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(examId) &&
+          isValidOralExamSession(incoming(), userId, examId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId);
+        allow update: if isAdmin() &&
+          isValidId(userId) &&
+          isValidId(examId) &&
+          isValidOralExamSession(incoming(), userId, examId) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time;
+        allow delete: if (isVerifiedOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(examId);
+      }
+
+      match /labPresets/{presetId} {
+        allow get: if isValidId(userId) && isValidId(presetId) && (isOwner(userId) || isAdmin());
+        allow list: if (isOwner(userId) || isAdmin()) && resource.data.ownerUid == userId;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(presetId) &&
+          isValidLabPreset(incoming(), userId, presetId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId);
+        allow update: if (isVerifiedOwner(userId) || isAdmin()) &&
+          isValidId(userId) &&
+          isValidId(presetId) &&
+          isValidLabPreset(incoming(), userId, presetId) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasValidParentUser(userId) &&
+          (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'domain', 'code', 'params', 'updatedAt']));
+        allow delete: if (isVerifiedOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(presetId);
+      }
+    }
+  }
+}

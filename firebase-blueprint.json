@@ -1,0 +1,276 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated scholar account profile and workspace sync metadata.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in study sessions and papers.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 200
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred ISO language code.",
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerUid", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "SynthesisBrief": {
+      "title": "SynthesisBrief",
+      "description": "Multi-source AI research brief with verified inline citations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "summaryMarkdown": {
+          "type": "string",
+          "maxLength": 40000
+        },
+        "epistemicVerdict": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contextLabel": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "citations": {
+          "type": "array",
+          "description": "Structured inline citation list (bounded to 30 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "query", "summaryMarkdown", "epistemicVerdict", "citations", "createdAt", "updatedAt"]
+    },
+    "PaperDraft": {
+      "title": "PaperDraft",
+      "description": "LaTeX research manuscript draft with BibTeX citations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "authors": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "abstract": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "latexBody": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "bibtexEntries": {
+          "type": "array",
+          "description": "Bounded list of up to 40 BibTeX bibliography records."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "authors", "abstract", "latexBody", "bibtexEntries", "createdAt", "updatedAt"]
+    },
+    "OralExamSession": {
+      "title": "OralExamSession",
+      "description": "Calibrated Decisions API oral exam rubric record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "studentAnswer": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "mastered": {
+          "type": "boolean"
+        },
+        "misconceptionCategory": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rubric": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "topic", "question", "studentAnswer", "overallScore", "mastered", "misconceptionCategory", "rubric", "createdAt", "updatedAt"]
+    },
+    "LabNotebookPreset": {
+      "title": "LabNotebookPreset",
+      "description": "Saved Python WebAssembly or 3D lab simulation snapshot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["python", "physics", "chemistry", "biology", "calculus"]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 30000
+        },
+        "params": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "domain", "code", "params", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-provisioned administrator marker.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["uid"]
+    },
+    "ConnectionTest": {
+      "title": "ConnectionTest",
+      "description": "Read-only connection ping document.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private scholar profile and preferences document owned by userId."
+    },
+    "/users/{userId}/briefs/{briefId}": {
+      "schema": { "$ref": "#/entities/SynthesisBrief" },
+      "description": "User-owned multi-source cited AI synthesis briefs."
+    },
+    "/users/{userId}/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/PaperDraft" },
+      "description": "User-owned LaTeX and BibTeX research manuscript drafts."
+    },
+    "/users/{userId}/oralExams/{examId}": {
+      "schema": { "$ref": "#/entities/OralExamSession" },
+      "description": "User-owned calibrated oral exam rubrics and mastery history."
+    },
+    "/users/{userId}/labPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/LabNotebookPreset" },
+      "description": "User-owned saved Python sandbox scripts and 3D lab configurations."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-only admin registry documents managed strictly outside client writes."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionTest" },
+      "description": "Read-only Firestore startup connectivity verification document."
+    }
+  }
+}

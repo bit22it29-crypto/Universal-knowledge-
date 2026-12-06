@@ -1,0 +1,6 @@
+{
+  "name": "Universal Knowledge",
+  "description": "An extensible, interconnected repository of verified encyclopedic knowledge, academic research discovery, interactive knowledge graphs, structured learning paths, and source-grounded AI synthesis across human disciplines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
